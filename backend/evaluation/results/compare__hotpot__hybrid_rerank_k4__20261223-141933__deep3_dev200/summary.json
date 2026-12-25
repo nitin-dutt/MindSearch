@@ -1,0 +1,44 @@
+{
+  "arms": {
+    "deep": {
+      "n": 200,
+      "errors": 0,
+      "correct": {
+        "mean": 0.825,
+        "ci_low": 0.77,
+        "ci_high": 0.875,
+        "n": 200
+      },
+      "evidence_full": {
+        "mean": 0.975,
+        "ci_low": 0.95,
+        "ci_high": 0.995,
+        "n": 200
+      },
+      "search_ms": {
+        "p50": 25625.190204998944,
+        "p95": 37191.44415499977
+      },
+      "first_word_ms": {
+        "p50": 28528.490204998943,
+        "p95": 40005.16241900223
+      },
+      "model_calls": 3.0,
+      "context_words": 1247.585,
+      "searches": 1.965,
+      "checker": {
+        "n": 200,
+        "asked_for_more": 193,
+        "really_incomplete": 11,
+        "precision": 0.05699481865284974,
+        "recall": 1.0,
+        "completed_by_follow_up": 6
+      }
+    }
+  },
+  "differences": {
+    "correct": {},
+    "evidence_full": {},
+    "ans_contains_gold": {}
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "label": "deepload-v3",
+  "created_utc": "20261223-135808",
+  "base_url": "http://api:8000",
+  "levels": [
+    1,
+    5,
+    20
+  ],
+  "deep": true,
+  "machine": {
+    "python": "3.12.16",
+    "cpu_count": 32
+  },
+  "note": "deep mode v3: one follow-up search, 6 deep workers",
+  "rows": [
+    {
+      "failures": {},
+      "users": 1,
+      "requests": 8,
+      "errors": 0,
+      "wall_s": 64.8,
+      "throughput_rps": 0.12,
+      "ttft_p50_ms": 6956,
+      "ttft_p95_ms": 12180,
+      "total_p50_ms": 7459,
+      "total_p95_ms": 13019,
+      "retrieval_p50_ms": 5641,
+      "health_p50_ms": 12,
+      "health_p95_ms": 17,
+      "health_max_ms": 39,
+      "health_timeouts": 0
+    },
+    {
+      "failures": {},
+      "users": 5,
+      "requests": 20,
+      "errors": 0,
+      "wall_s": 91.9,
+      "throughput_rps": 0.22,
+      "ttft_p50_ms": 19617,
+      "ttft_p95_ms": 30679,
+      "total_p50_ms": 21793,
+      "total_p95_ms": 35463,
+      "retrieval_p50_ms": 17813,
+      "health_p50_ms": 13,
+      "health_p95_ms": 20,
+      "health_max_ms": 80,
+      "health_timeouts": 0
+    },
+    {
+      "failures": {},
+      "users": 20,
+      "requests": 80,
+      "errors": 0,
+      "wall_s": 331.8,
+      "throughput_rps": 0.24,
+      "ttft_p50_ms": 75112,
+      "ttft_p95_ms": 93175,
+      "total_p50_ms": 78489,
+      "total_p95_ms": 100996,
+      "retrieval_p50_ms": 71870,
+      "health_p50_ms": 3,
+      "health_p95_ms": 19,
+      "health_max_ms": 244,
+      "health_timeouts": 0
+    }
+  ]
+}

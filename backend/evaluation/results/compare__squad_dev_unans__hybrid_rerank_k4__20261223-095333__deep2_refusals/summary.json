@@ -1,0 +1,50 @@
+{
+  "arms": {
+    "deep": {
+      "n": 400,
+      "errors": 0,
+      "correct": {
+        "mean": 0.8900523560209425,
+        "ci_low": 0.8429319371727748,
+        "ci_high": 0.9319371727748691,
+        "n": 191
+      },
+      "evidence_full": {
+        "mean": 0.9947643979057592,
+        "ci_low": 0.9842931937172775,
+        "ci_high": 1.0,
+        "n": 191
+      },
+      "refused_unanswerable": {
+        "mean": 0.8038277511961722,
+        "ci_low": 0.7464114832535885,
+        "ci_high": 0.8564593301435407,
+        "n": 209
+      },
+      "search_ms": {
+        "p50": 19840.214497999114,
+        "p95": 35072.30125999922
+      },
+      "first_word_ms": {
+        "p50": 21030.414497999114,
+        "p95": 36169.601259999225
+      },
+      "model_calls": 3.8775,
+      "context_words": 1298.4325,
+      "searches": 2.065,
+      "checker": {
+        "n": 191,
+        "asked_for_more": 171,
+        "really_incomplete": 1,
+        "precision": 0.005847953216374269,
+        "recall": 1.0,
+        "completed_by_follow_up": 0
+      }
+    }
+  },
+  "differences": {
+    "correct": {},
+    "evidence_full": {},
+    "ans_contains_gold": {}
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "label": "passages-B1-k8",
+  "created_utc": "20261223-081129",
+  "base_url": "http://api:8000",
+  "levels": [
+    1,
+    5,
+    10,
+    20
+  ],
+  "machine": {
+    "python": "3.12.16",
+    "cpu_count": 32
+  },
+  "note": "hybrid_graph_chunks_k8, 4 vs 8 passages, A-B-A-B",
+  "rows": [
+    {
+      "users": 1,
+      "requests": 8,
+      "errors": 0,
+      "wall_s": 7.2,
+      "throughput_rps": 1.11,
+      "ttft_p50_ms": 567,
+      "ttft_p95_ms": 705,
+      "total_p50_ms": 860,
+      "total_p95_ms": 1093,
+      "retrieval_p50_ms": 330,
+      "health_p50_ms": 2,
+      "health_p95_ms": 3,
+      "health_max_ms": 5,
+      "health_timeouts": 0
+    },
+    {
+      "users": 5,
+      "requests": 20,
+      "errors": 0,
+      "wall_s": 21.5,
+      "throughput_rps": 0.93,
+      "ttft_p50_ms": 2856,
+      "ttft_p95_ms": 4153,
+      "total_p50_ms": 4436,
+      "total_p95_ms": 21227,
+      "retrieval_p50_ms": 861,
+      "health_p50_ms": 2,
+      "health_p95_ms": 3,
+      "health_max_ms": 9,
+      "health_timeouts": 0
+    },
+    {
+      "users": 10,
+      "requests": 40,
+      "errors": 0,
+      "wall_s": 51.0,
+      "throughput_rps": 0.78,
+      "ttft_p50_ms": 5382,
+      "ttft_p95_ms": 8651,
+      "total_p50_ms": 8367,
+      "total_p95_ms": 16473,
+      "retrieval_p50_ms": 1322,
+      "health_p50_ms": 2,
+      "health_p95_ms": 14,
+      "health_max_ms": 102,
+      "health_timeouts": 0
+    },
+    {
+      "users": 20,
+      "requests": 80,
+      "errors": 0,
+      "wall_s": 75.5,
+      "throughput_rps": 1.06,
+      "ttft_p50_ms": 9222,
+      "ttft_p95_ms": 14826,
+      "total_p50_ms": 15709,
+      "total_p95_ms": 30962,
+      "retrieval_p50_ms": 1160,
+      "health_p50_ms": 2,
+      "health_p95_ms": 4,
+      "health_max_ms": 72,
+      "health_timeouts": 0
+    }
+  ]
+}
