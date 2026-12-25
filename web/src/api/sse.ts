@@ -49,6 +49,8 @@ function toEvent(data: string): ChatEvent | null {
       return Array.isArray(o.queries) ? { type: "searches", queries: o.queries.filter((q): q is string => typeof q === "string") } : null;
     case "sources":
       return Array.isArray(o.sources) ? { type: "sources", sources: o.sources as Source[] } : null;
+    case "saved":
+      return typeof o.saved_at === "string" ? { type: "saved", saved_at: o.saved_at } : null;
     case "error":
       return typeof o.message === "string" ? { type: "error", message: o.message } : null;
     default:

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ArrowUp, ChevronDown, FileText, HelpCircle, Lock, Quote, Search, ShieldCheck, Square, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowUp, ChevronDown, Clock, FileText, HelpCircle, Layers, Lock, Quote, Search, ShieldCheck, Square, Trash2 } from "lucide-react";
 import { listDocuments } from "../api/client";
 import { useChat, type ChatMessage, type ChatScope } from "../chat/ChatContext";
 import { MindMark } from "../components/MindMark";
@@ -7,9 +7,10 @@ import { PassageViewer, type ViewTarget } from "../components/PassageViewer";
 import { RichText } from "../components/RichText";
 import { Kbd } from "../components/ui";
 import type { Source } from "../api/types";
+import { timeAgo } from "../format";
 
 export function ChatPage() {
-  const { messages, busy, scope, setScope, send, stop, clear } = useChat();
+  const { messages, busy, scope, setScope, deep, setDeep, send, stop, clear } = useChat();
   const [draft, setDraft] = useState("");
   const [docs, setDocs] = useState<ChatScope[]>([]);
   const bottom = useRef<HTMLDivElement>(null);
@@ -135,8 +136,9 @@ export function ChatPage() {
 
       <div className="border-t border-line bg-bg pb-4 pt-3">
        <div className="mx-auto max-w-3xl px-4">
+       <div className="mb-2 flex items-center justify-between gap-3">
         {docs.length > 0 && (
-          <label className="mb-2 flex items-center gap-2 text-xs text-muted">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
             <FileText className="size-4 shrink-0" aria-hidden />
             Search in
             <select
@@ -154,6 +156,17 @@ export function ChatPage() {
             </select>
           </label>
         )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={deep}
+          onClick={() => setDeep(!deep)}
+          title="Checks the evidence and searches again if something is missing. Takes longer."
+          className={`ml-auto flex h-8 shrink-0 items-center gap-2 rounded-lg border px-2 text-xs transition-colors ${deep ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-muted hover:border-accent hover:text-ink"}`}
+        >
+          <Layers className="size-4 shrink-0" aria-hidden /> Deep mode{deep ? ": on" : ""}
+        </button>
+       </div>
         <div className="flex items-end gap-2 rounded-2xl border border-line bg-panel p-1.5 pl-4 shadow-sm transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
           <textarea
             ref={box}
@@ -279,7 +292,9 @@ function Message({ message }: { message: ChatMessage }) {
       <div className="flex justify-end">
         <div className="max-w-[85%]">
           <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm">{message.content}</div>
-          {message.scope && <div className="mt-1 truncate text-right text-xs text-muted">in {message.scope}</div>}
+          {(message.scope || message.deep) && (
+            <div className="mt-1 truncate text-right text-xs text-muted">{[message.deep && "Deep mode", message.scope && `in ${message.scope}`].filter(Boolean).join(" · ")}</div>
+          )}
         </div>
       </div>
     );
@@ -319,7 +334,7 @@ function Message({ message }: { message: ChatMessage }) {
               <i className="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:-0.15s]" />
               <i className="size-1.5 animate-bounce rounded-full bg-muted" />
             </span>
-            Searching your documents…
+            {message.deep ? "Searching and checking the evidence. This can take longer…" : "Searching your documents…"}
           </div>
         )}
 
@@ -341,6 +356,12 @@ function Message({ message }: { message: ChatMessage }) {
               </div>
             </div>
           ))}
+
+        {message.savedAt && (
+          <p className="flex items-center gap-1.5 text-xs text-muted" title="The same question was answered before, from the same documents. Ask again in this chat for a new answer.">
+            <Clock className="size-3.5 shrink-0" aria-hidden /> Saved answer · written {timeAgo(message.savedAt)}
+          </p>
+        )}
 
         {message.error && (
           <div role="alert" className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn">

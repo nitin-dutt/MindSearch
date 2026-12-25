@@ -13,6 +13,8 @@ export interface ChatMessage {
   error?: string; // the request or the answer failed; shown as a warning, never as the model's words
   streaming?: boolean;
   scope?: string; // on a question: the file the search was limited to
+  deep?: boolean; // asked in deep mode (on the question and on its reply)
+  savedAt?: string; // on a reply: it was written earlier, for the same question, and kept (ISO time)
 }
 
 export interface ChatScope {
@@ -25,6 +27,8 @@ interface ChatState {
   busy: boolean;
   scope: ChatScope | null; // the one file the next questions search in; null means every document the user may read
   setScope: (scope: ChatScope | null) => void;
+  deep: boolean; // deep mode for the next questions; off unless the user turns it on
+  setDeep: (deep: boolean) => void;
   send: (text: string) => Promise<void>;
   stop: () => void;
   clear: () => void;
@@ -49,20 +53,24 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [scope, setScope] = useState<ChatScope | null>(null);
   const scopeRef = useRef<ChatScope | null>(null);
+  const [deep, setDeep] = useState(false);
+  const deepRef = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
   useEffect(() => {
     messagesRef.current = messages; // `send` reads the latest conversation without being recreated on every token
     scopeRef.current = scope;
-  }, [messages, scope]);
+    deepRef.current = deep;
+  }, [messages, scope, deep]);
 
   const send = useCallback(async (text: string) => {
     const question = text.trim();
     if (!question) return;
     const history = toHistory(messagesRef.current, question);
     const chosen = scopeRef.current;
+    const deep = deepRef.current;
     const answerId = newId();
-    setMessages((m) => [...m, { id: newId(), role: "user", content: question, scope: chosen?.filename }, { id: answerId, role: "assistant", content: "", streaming: true }]);
+    setMessages((m) => [...m, { id: newId(), role: "user", content: question, scope: chosen?.filename, deep }, { id: answerId, role: "assistant", content: "", streaming: true, deep }]);
     setBusy(true);
     const abort = new AbortController();
     controller.current = abort;
@@ -74,10 +82,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       else if (e.type === "standalone") patch((m) => ({ ...m, standalone: e.question }));
       else if (e.type === "searches") patch((m) => ({ ...m, searches: e.queries }));
       else if (e.type === "sources") patch((m) => ({ ...m, sources: e.sources }));
+      else if (e.type === "saved") patch((m) => ({ ...m, savedAt: e.saved_at }));
       else if (e.type === "error") patch((m) => ({ ...m, error: e.message }));
     };
     try {
-      await streamChat(history, onEvent, abort.signal, chosen ? [chosen.doc_id] : undefined);
+      await streamChat(history, onEvent, abort.signal, chosen ? [chosen.doc_id] : undefined, deep);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === "AbortError")) {
         const message = err instanceof ApiError ? err.message : "Could not reach the server. Check your connection and try again.";
@@ -95,9 +104,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     controller.current?.abort();
     setMessages([]);
     setScope(null);
+    setDeep(false);
   }, []);
 
-  const value = useMemo(() => ({ messages, busy, scope, setScope, send, stop, clear }), [messages, busy, scope, send, stop, clear]);
+  const value = useMemo(() => ({ messages, busy, scope, setScope, deep, setDeep, send, stop, clear }), [messages, busy, scope, deep, send, stop, clear]);
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }
 

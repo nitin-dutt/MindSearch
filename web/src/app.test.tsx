@@ -158,6 +158,34 @@ describe("chat", () => {
     expect(await screen.findByText("in memo.txt")).toBeInTheDocument(); // the thread shows which file a question was limited to
   });
 
+  it("uses deep mode only while its switch is on, and a new chat turns it off", async () => {
+    const api = await openChat(() => sse([tokenEvent("Fine."), "data: [DONE]\n\n"]));
+    const toggle = screen.getByRole("switch", { name: /Deep mode/ });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await ask("simple");
+    await screen.findByText("Fine.");
+    await userEvent.click(toggle);
+    await ask("complex");
+    await waitFor(() => expect(api.calls.filter((c) => c.key.includes("chat")).length).toBe(2));
+    const [first, second] = api.calls.filter((c) => c.key.includes("chat")).map((c) => JSON.parse(String(c.body)));
+    expect(first.deep).toBeUndefined();
+    expect(second.deep).toBe(true);
+    expect(screen.getAllByText("Deep mode")).toHaveLength(1); // only the question asked in deep mode is marked
+    await userEvent.click(screen.getByRole("button", { name: "New chat" }));
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("says when an answer was saved earlier, and only then", async () => {
+    await openChat(({ body }) =>
+      sse([...(JSON.parse(String(body)).messages.length === 1 ? [event({ type: "saved", saved_at: new Date().toISOString() })] : []), event({ type: "outcome", outcome: "answered" }), tokenEvent("Fine."), "data: [DONE]\n\n"]),
+    );
+    await ask("how much leave?");
+    expect(await screen.findByText(/Saved answer/)).toBeInTheDocument();
+    await ask("something new");
+    await waitFor(() => expect(screen.getAllByText("Fine.")).toHaveLength(2));
+    expect(screen.getAllByText(/Saved answer/)).toHaveLength(1);
+  });
+
   it("shows a reply the server calls a refusal as a refusal, not as a normal answer", async () => {
     await openChat(() => sse([event({ type: "outcome", outcome: "refused" }), tokenEvent("I don't know based on the documents available to you."), "data: [DONE]\n\n"]));
     await ask("what is the airspeed of a swallow?");

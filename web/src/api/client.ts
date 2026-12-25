@@ -95,16 +95,17 @@ export async function uploadFiles(files: File[], level: string, groups: string[]
 
 /**
  * Ask a question and stream the answer. `history` is the conversation so far INCLUDING the new question (the server trims it).
+ * `deep` asks for deep mode: the server reads more passages, searches for missing facts and takes longer.
  * Resolves when the stream ends; rejects with ApiError if the request itself fails (for example HTTP 503 when the model is down).
  */
-export async function streamChat(history: ChatTurn[], onEvent: (e: ChatEvent) => void, signal?: AbortSignal, docIds?: string[]): Promise<void> {
+export async function streamChat(history: ChatTurn[], onEvent: (e: ChatEvent) => void, signal?: AbortSignal, docIds?: string[], deep = false): Promise<void> {
   const headers = new Headers({ "Content-Type": "application/json" });
   const t = loadToken();
   if (t) headers.set("Authorization", `Bearer ${t}`);
   const res = await fetch(`${BASE}/v1/chat/completions`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ messages: history, ...(docIds && docIds.length > 0 ? { doc_ids: docIds } : {}) }),
+    body: JSON.stringify({ messages: history, ...(docIds && docIds.length > 0 ? { doc_ids: docIds } : {}), ...(deep ? { deep: true } : {}) }),
     signal,
   });
   if (res.status === 401) {

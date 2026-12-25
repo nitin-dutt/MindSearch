@@ -90,5 +90,6 @@ export type ChatEvent =
   | { type: "standalone"; question: string }
   | { type: "searches"; queries: string[] } // the agent strategy ran several searches for one question
   | { type: "sources"; sources: Source[] }
+  | { type: "saved"; saved_at: string } // the answer was written earlier for the same question and access (the server's answer cache)
   | { type: "error"; message: string }
   | { type: "done" };
