@@ -52,6 +52,10 @@ TTFT_SECONDS = Histogram("mindsearch_time_to_first_token_seconds",
 CHAT_OUTCOMES = ("answered", "abstained_model", "refused_gate", "no_context", "failed", "interrupted")
 CHAT_REQUESTS = Counter("mindsearch_chat_requests_total", "Chat requests by how they ended", ["outcome"])
 
+# The answer cache (adapters/answer_cache.py). hit, miss, fresh (the user asked for a new answer), saved, not_saved (access changed
+# while the answer was written), save_failed, unavailable (Redis failed: answered without the cache).
+ANSWER_CACHE = Counter("mindsearch_answer_cache_total", "Answer cache lookups and saves, by result", ["result"])
+
 DECRYPT_FAILURES = Counter("mindsearch_decrypt_failures_total",
                            "Stored chunks that failed their integrity check and were skipped (possible tampering)")
 INVALID_CITATIONS = Counter("mindsearch_invalid_citations_total", "Citation numbers in answers that point at no shown passage")

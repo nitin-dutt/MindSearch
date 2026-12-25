@@ -151,6 +151,18 @@ class DocumentRegistry:
                 break
         return sorted(entries, key=lambda e: e.created_at, reverse=True)[:limit]
 
+    def access_state(self, user) -> List[dict]:
+        """Every document this user can see now, with what can change about it: a snapshot the answer cache builds its key from. Nothing is
+        decrypted, and there is no limit: a document left out would be a change that goes unnoticed."""
+        fields_read = ["doc_id", "status", "updated_at", "min_rank", "groups", "users"]
+        found, offset = [], None
+        while True:
+            points, offset = self._client().scroll(self.collection, scroll_filter=self.policy.qdrant_filter(user), limit=1000, offset=offset,
+                                                   with_payload=fields_read)
+            found += [{f: p.payload.get(f) for f in fields_read} for p in points]
+            if offset is None:
+                return sorted(found, key=lambda d: d["doc_id"])
+
     def filenames(self, doc_ids) -> Dict[str, str]:
         """doc_id -> filename for documents that were just retrieved (already authorized by the chunk filter)."""
         ids = {d: registry_point_id(d) for d in set(doc_ids)}

@@ -87,6 +87,9 @@ class Settings:
     # ---- queue
     celery_broker_url: str        # CELERY_BROKER_URL
     celery_result_backend: str    # CELERY_RESULT_BACKEND
+    # ---- answer cache (adapters/answer_cache.py)
+    answer_cache_url: str         # ANSWER_CACHE_URL: Redis database for saved answers; empty = no answer cache
+    answer_cache_hours: int       # ANSWER_CACHE_HOURS: how long a saved answer is kept
     # ---- API behaviour
     pipeline_preset: str          # PIPELINE_PRESET: retrieval strategy (see pipeline_config.PRESETS)
     retrieval_workers: int        # RETRIEVAL_WORKERS: concurrent retrievals
@@ -163,6 +166,8 @@ class Settings:
             kg_max_failure_rate=_float(env, "KG_MAX_FAILURE_RATE", 0.25),
             celery_broker_url=_str(env, "CELERY_BROKER_URL", "redis://localhost:6379/0"),
             celery_result_backend=_str(env, "CELERY_RESULT_BACKEND", "redis://localhost:6379/0"),
+            answer_cache_url=_str(env, "ANSWER_CACHE_URL", ""),
+            answer_cache_hours=_int(env, "ANSWER_CACHE_HOURS", 24),
             pipeline_preset=_str(env, "PIPELINE_PRESET", "hybrid_graph_chunks"),
             retrieval_workers=_int(env, "RETRIEVAL_WORKERS", 4),
             torch_threads=_int(env, "TORCH_THREADS", 0),
@@ -201,7 +206,7 @@ class Settings:
     def validate(self):
         if self.kg_extractor not in ("ollama", "vllm"):
             raise ConfigError(f"KG_EXTRACTOR must be 'ollama' or 'vllm', got '{self.kg_extractor}'")
-        for name in ("retrieval_workers", "max_upload_mb", "kg_extract_num_ctx", "kg_extract_max_tokens", "history_token_budget", "ocr_dpi", "ocr_max_pixels",
+        for name in ("retrieval_workers", "answer_cache_hours", "max_upload_mb", "kg_extract_num_ctx", "kg_extract_max_tokens", "history_token_budget", "ocr_dpi", "ocr_max_pixels",
                      "ocr_page_timeout_s"):
             if getattr(self, name) < 1:
                 raise ConfigError(f"{name.upper()} must be at least 1")
