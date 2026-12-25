@@ -1,0 +1,111 @@
+{
+  "title": "MindSearch results",
+  "subtitle": "Measured 2026-11-17 to 2026-11-19 on one RTX 5070 Laptop GPU (8 GB). Paired comparisons on frozen, held-out question sets.",
+  "quality": {
+    "heading": "Answer and retrieval quality",
+    "columns": [
+      "",
+      "Before",
+      "Now",
+      "Change (95% CI)"
+    ],
+    "rows": [
+      {
+        "label": "Multi-hop: both passages found ¹",
+        "before": "0.79",
+        "now": "0.88",
+        "change": "+0.09 (+0.04 to +0.15)",
+        "verdict": "better",
+        "note": "before = hybrid search, now = graph-guided hops; same 4 passages",
+        "source": "backend/evaluation/results/hotpot_b__hybrid_rerank_k4__20261117-075900__rerun_20261117 vs hotpot_b__hybrid_graph_chunks__20261117-075702__rerun_20261117"
+      },
+      {
+        "label": "Multi-hop answers correct",
+        "before": "0.66",
+        "now": "0.74",
+        "change": "+0.08 (+0.02 to +0.15)",
+        "verdict": "better",
+        "source": "hotpot_b__hybrid_graph_chunks__20261117-075702__rerun_20261117 vs hotpot_b__hybrid_graph_chunks__20261119-082331__q35c_final"
+      },
+      {
+        "label": "Single-hop answers correct",
+        "before": "0.80",
+        "now": "0.92",
+        "change": "+0.12 (+0.05 to +0.19)",
+        "verdict": "better",
+        "source": "squad_unans_b__hybrid_rerank__20261117-080203__rerun_20261117 vs squad_unans_b__hybrid_rerank__20261119-081535__q35c_final (102 answerable)"
+      },
+      {
+        "label": "Cited passages that hold the answer",
+        "before": "77%",
+        "now": "92%",
+        "change": "multi-hop set",
+        "verdict": "better",
+        "source": "hotpot_b runs above, summary.json citations"
+      },
+      {
+        "label": "Says \"I don't know\" when it should",
+        "before": "89.8%",
+        "now": "86.7%",
+        "change": "-3.1 (-7.1 to 0.0)",
+        "verdict": "same",
+        "source": "squad_unans_b runs above (98 unanswerable)"
+      },
+      {
+        "label": "Valid questions wrongly refused",
+        "before": "3.9%",
+        "now": "1.0%",
+        "change": "-2.9 points",
+        "verdict": "better",
+        "source": "squad_unans_b runs above (102 answerable)"
+      }
+    ]
+  },
+  "speed": {
+    "heading": "Speed, 20 requests at once",
+    "columns": [
+      "",
+      "Before",
+      "Now"
+    ],
+    "rows": [
+      {
+        "label": "First word, median (p50)",
+        "before": "11.7 s",
+        "now": "6.9 s",
+        "verdict": "better",
+        "source": "backend/loadtest/results/model01-A1/A2-* (11.95, 11.50 s) vs gpurr-GR1/GR2-* (7.20, 6.52 s)"
+      },
+      {
+        "label": "First word, slow tail (p95)",
+        "before": "15.8 s",
+        "now": "9.4 s",
+        "verdict": "better",
+        "source": "model01-A1/A2 (16.07, 15.47 s) vs gpurr-GR1/GR2 (9.44, 9.28 s)"
+      },
+      {
+        "label": "Full answer, slow tail (p95)",
+        "before": "28.0 s",
+        "now": "13.4 s",
+        "verdict": "better",
+        "source": "model01-A1/A2 (29.84, 26.23 s) vs gpurr-GR1/GR2 (13.80, 13.09 s)"
+      },
+      {
+        "label": "Throughput (requests per second)",
+        "before": "1.1/s",
+        "now": "2.0/s",
+        "verdict": "better",
+        "source": "model01-A1/A2 (1.14, 1.12) vs gpurr-GR1/GR2 (1.94, 2.02)"
+      },
+      {
+        "label": "One user, full answer (p50)",
+        "before": "1.5 s",
+        "now": "0.9 s",
+        "verdict": "better",
+        "source": "model01-A1/A2 (1.34, 1.60 s) vs gpurr-GR1/GR2 (0.90, 0.87 s)"
+      }
+    ]
+  },
+  "footer": "Before: Qwen2.5-7B (AWQ), re-ranker on the CPU. Now: Qwen3.5-4B (4-bit), re-ranker on the GPU, CUDA graphs, at most 12 answers in progress. Speed values are the mean of two alternating load-test runs. Every number traces to a result file in docs/figures/results.json.",
+  "footnote": "¹ Retrieval row: before = hybrid search, now = graph-guided hops (same 4 passages). All other rows: before = previous model stack."
+}
