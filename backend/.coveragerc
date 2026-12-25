@@ -5,6 +5,7 @@ source = .
 omit =
     tests/*
     evaluation/*
+    adapters/compare.py
     loadtest/*
     conftest.py
     prepare_*.py

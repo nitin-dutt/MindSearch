@@ -45,8 +45,8 @@ def pct(values, p):
     return values[min(len(values) - 1, int(len(values) * p))] if values else None
 
 
-async def one_request(client, base, headers, question):
-    payload = {"messages": [{"role": "user", "content": question}]}
+async def one_request(client, base, headers, question, deep=False):
+    payload = {"messages": [{"role": "user", "content": question}], "deep": deep, "fresh": True}   # never a saved answer: it would measure Redis
     t0, first, tokens = time.perf_counter(), None, 0
     try:
         async with client.stream("POST", f"{base}/v1/chat/completions", json=payload, headers=headers) as r:
@@ -81,7 +81,7 @@ async def health_probe(client, base, stop, samples):
         await asyncio.sleep(0.1)
 
 
-async def run_level(base, headers, questions, users, requests_total):
+async def run_level(base, headers, questions, users, requests_total, deep=False):
     queue = list(questions[i % len(questions)] for i in range(requests_total))
     results, health, stop = [], [], asyncio.Event()
     limits = httpx.Limits(max_connections=users + 5)
@@ -91,7 +91,7 @@ async def run_level(base, headers, questions, users, requests_total):
 
         async def user():
             while queue:
-                results.append(await one_request(client, base, headers, queue.pop()))
+                results.append(await one_request(client, base, headers, queue.pop(), deep))
 
         t0 = time.perf_counter()
         await asyncio.gather(*(user() for _ in range(users)))
@@ -101,8 +101,12 @@ async def run_level(base, headers, questions, users, requests_total):
 
     good = [r for r in results if r["ok"]]
     finite_health = [h for h in health if h != float("inf")]
+    failures = {}
+    for r in results:
+        if not r["ok"]:
+            failures[str(r["status"])] = failures.get(str(r["status"]), 0) + 1
     row = {
-        "users": users, "requests": len(results), "errors": len(results) - len(good),
+        "failures": failures, "users": users, "requests": len(results), "errors": len(results) - len(good),
         "wall_s": round(wall, 1), "throughput_rps": round(len(good) / wall, 2),
         "ttft_p50_ms": round(pct([r["ttft"] * 1000 for r in good], 0.5)) if good else None,
         "ttft_p95_ms": round(pct([r["ttft"] * 1000 for r in good], 0.95)) if good else None,
@@ -131,14 +135,14 @@ async def main_async(args):
     # warm-up: loads models / caches so the first measured level is not penalized
     async with httpx.AsyncClient(timeout=120) as c:
         for q in questions[:3]:
-            await one_request(c, base, headers, q)
+            await one_request(c, base, headers, q, args.deep)
 
     rows = []
     print(f"{'users':>5} {'reqs':>5} {'err':>4} {'rps':>6} | {'TTFT p50':>9} {'p95':>7} | {'total p50':>10} {'p95':>7} | "
           f"{'retr p50':>8} | {'/healthz p50':>12} {'p95':>6} {'max':>6}")
     for users in args.levels:
         n = max(args.min_requests, users * args.per_user)
-        row = await run_level(base, headers, questions, users, n)
+        row = await run_level(base, headers, questions, users, n, args.deep)
         rows.append(row)
         print(f"{row['users']:>5} {row['requests']:>5} {row['errors']:>4} {row['throughput_rps']:>6} | "
               f"{row['ttft_p50_ms']:>7} ms {row['ttft_p95_ms']:>5} | {row['total_p50_ms']:>8} ms {row['total_p95_ms']:>5} | "
@@ -146,7 +150,7 @@ async def main_async(args):
 
     os.makedirs(RESULTS, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    out = {"label": args.label, "created_utc": stamp, "base_url": base, "levels": args.levels,
+    out = {"label": args.label, "created_utc": stamp, "base_url": base, "levels": args.levels, "deep": args.deep,
            "machine": {"python": platform.python_version(), "cpu_count": os.cpu_count()},
            "note": args.note, "rows": rows}
     path = os.path.join(RESULTS, f"{args.label}__{stamp}.json")
@@ -162,6 +166,7 @@ def main():
     ap.add_argument("--levels", type=lambda s: [int(x) for x in s.split(",")], default=[1, 5, 10, 20])
     ap.add_argument("--per-user", type=int, default=4, help="requests each simulated user sends")
     ap.add_argument("--min-requests", type=int, default=8)
+    ap.add_argument("--deep", action="store_true", help="ask in deep mode (adapters/deep_search.py)")
     ap.add_argument("--note", default="")
     asyncio.run(main_async(ap.parse_args()))
 
