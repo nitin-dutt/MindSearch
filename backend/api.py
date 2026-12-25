@@ -20,6 +20,8 @@ from pydantic import BaseModel, Field
 import auth
 import chat
 import conversation as conv
+from adapters.answer_cache import AnswerCache, CachedChat
+from adapters.deep_search import DeepSearch
 from answers import ABSTAIN_MESSAGE  # noqa: F401 - part of this module's public names (tests and tools read it from here)
 from chat import NO_CONTEXT_MESSAGE  # noqa: F401
 from llm import LLMError
@@ -46,6 +48,13 @@ class ChatRequest(BaseModel):
     messages: List[ChatMessage] = Field(min_length=1, max_length=60)
     # Limit the search to these documents (the user picked a file). Access rules still apply on top: this can only narrow.
     doc_ids: Optional[List[str]] = Field(default=None, max_length=20)
+    # Deep mode (adapters/deep_search.py): read more passages, search for missing facts, then read again. Slower, so only on request.
+    deep: bool = False
+    # Do not use a saved answer (adapters/answer_cache.py): write a new one, which replaces it.
+    fresh: bool = False
+
+
+DEEP_WORKERS = 6     # a deep search holds its worker thread while the model plans and reads, so it gets its own small pool
 
 
 def _unauthorized(detail="Not authenticated"):
@@ -62,12 +71,18 @@ def _sse(event: dict) -> str:
 
 def create_app(rag, users: auth.UserStore, jwt_secret: str, upload_dir="uploads", dispatch=None,
                audit: AuditLog = None, login_limiter: RateLimiter = None, token_ttl=3600,
-               retrieval_workers=None, rewriter=None, planner=None) -> FastAPI:
+               retrieval_workers=None, rewriter=None, planner=None, deep_reader=None,
+               answer_cache: AnswerCache = None) -> FastAPI:
     """`rewriter` / `planner` are the chat helpers that need the language model (chat.model_helpers); without them every question is
-    searched once, as typed."""
+    searched once, as typed. `deep_reader` replaces deep mode's model steps in tests. Without an `answer_cache` every question is
+    answered anew."""
     policy = rag.policy
     audit = audit or AuditLog()
     chats = chat.ChatService(rag, audit, planner=planner, rewriter=rewriter, workers=retrieval_workers)
+    deep_chats = chat.ChatService(DeepSearch(rag, deep_reader, audit=audit), audit, rewriter=rewriter, workers=DEEP_WORKERS)
+    if answer_cache is not None:
+        chats = CachedChat(chats, answer_cache, rag.registry, audit)
+        deep_chats = CachedChat(deep_chats, answer_cache, rag.registry, audit, mode="deep")
     ingest = Ingestion(rag, dispatch)
     for rec in users.records():          # fail at startup, not at the first login, if users.yaml is inconsistent
         policy.make_user(rec.username, rec.level, rec.groups, rec.roles)
@@ -137,7 +152,8 @@ def create_app(rag, users: auth.UserStore, jwt_secret: str, upload_dir="uploads"
         # Everything about answering lives in chat.py. A model that cannot even start is a real HTTP failure, not a 200 stream
         # whose "answer" is an error message.
         try:
-            turn = await chats.begin(history, question, user, req.doc_ids)
+            again = {"fresh": True} if req.fresh and answer_cache is not None else {}
+            turn = await (deep_chats if req.deep else chats).begin(history, question, user, req.doc_ids, **again)
         except LLMError:
             raise HTTPException(status_code=503, detail="The answer service is unavailable. Please try again in a moment.")
 
@@ -288,6 +304,7 @@ def create_app_from_env() -> FastAPI:
     if helpers["planner"].enabled:
         import agent
         agent.check_tool_calling(helpers["planner"])   # CHAT_STRATEGY=agent: refuse to start if tool calling does not work
-    app = create_app(rag, users, auth.load_secret(), dispatch=_celery_dispatch, **helpers)
+    app = create_app(rag, users, auth.load_secret(), dispatch=_celery_dispatch,
+                     answer_cache=AnswerCache.from_settings(rag.registry.encryptor), **helpers)
     Instrumentator().instrument(app).expose(app)
     return app
